@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Output folders
+upscaledImages/
+A3SizeImages/
+Print12x18Images/
+imagesTobeUpscaled/
+images/
+models-cunet/
+drive-download/
+models-upconv_7_photo/
+models-upconv_7_anime_style_art_rgb/
+# Input images (optional - uncomment if you don't want to track input images)
+# imagesTobeUpscaled/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+temp_rename/

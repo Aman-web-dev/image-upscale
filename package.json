@@ -1,0 +1,23 @@
+{
+  "name": "waifu2x-automation",
+  "version": "1.0.0",
+  "description": "this is to be used to upscale images for Printing in A3 sizes ",
+  "keywords": [
+    "wifu",
+    "2x"
+  ],
+  "license": "ISC",
+  "author": "aman Kumar",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "axios": "^1.14.0",
+    "form-data": "^4.0.5",
+    "sharp": "^0.34.5",
+    "waifu2x": "^1.6.5"
+  }
+}
