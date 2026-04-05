@@ -1,97 +1,180 @@
-# Waifu2x Automation for 12x18-inch Print Output
+# waifu2x ncnn Vulkan
 
-This automation tool processes images through upscaling and converts them to 12x18-inch TIFF files optimized for high-quality printing.
+![CI](https://github.com/nihui/waifu2x-ncnn-vulkan/workflows/CI/badge.svg)
+![download](https://img.shields.io/github/downloads/nihui/waifu2x-ncnn-vulkan/total.svg)
 
-## Features
+ncnn implementation of waifu2x converter. Runs fast on Intel / AMD / Nvidia / Apple-Silicon with Vulkan API.
 
-- **Automatic Image Renaming**: Renames all images in the input folder to sequential numbers (1.jpg, 2.jpg, 3.jpg, etc.)
-- **High-Quality Upscaling**: Uses waifu2x models with Real-ESRGAN fallback, and improved Sharp processing as final fallback
-- **Print Conversion**: Converts upscaled images to 12x18-inch size at 300 DPI
-- **TIFF Export**: Exports final images as TIFF files with lossless compression for best print quality
-- **Resumable Processing**: Can resume from any index if the script fails mid-process
+waifu2x-ncnn-vulkan uses [ncnn project](https://github.com/Tencent/ncnn) as the universal neural network inference framework.
 
-## Workflow
+## [Download](https://github.com/nihui/waifu2x-ncnn-vulkan/releases)
 
-```
-Original Image → Upscaled Image → 12x18 TIFF Image
-(imagesTobeUpscaled) → (upscaledImages) → (Print12x18Images)
-```
+Download Windows/Linux/MacOS Executable for Intel/AMD/Nvidia GPU
 
-## Upscaling Methods
+**https://github.com/nihui/waifu2x-ncnn-vulkan/releases**
 
-The script tries multiple upscaling methods in order of quality:
+This package includes all the binaries and models required. It is portable, so no CUDA or Caffe runtime environment is needed :)
 
-1. **waifu2x-ncnn-vulkan**: Real waifu2x models (art/photo styles, noise reduction)
-2. **Real-ESRGAN**: High-quality upscaling model
-3. **Sharp Fallback**: Improved image processing to approximate waifu2x results
+## Usages
 
-## Installation
+### Example Command
 
-1. Install dependencies:
-```bash
-npm install
+```shell
+waifu2x-ncnn-vulkan.exe -i input.jpg -o output.png -n 2 -s 2
 ```
 
-## Usage
+### Full Usages
 
-1. Place your images in the `imagesTobeUpscaled` folder
-2. Configure the script (optional):
-   - Open `index.js`
-   - Modify `START_INDEX` to resume from a specific image number
-   - Modify `END_INDEX` to process only a range of images (or set to `null` for all)
-   - Adjust `WAIFU2X_SETTINGS` for style, noise level, and scale
+```console
+Usage: waifu2x-ncnn-vulkan -i infile -o outfile [options]...
 
-3. Run the script:
-```bash
-node index.js
+  -h                   show this help
+  -v                   verbose output
+  -i input-path        input image path (jpg/png/webp) or directory
+  -o output-path       output image path (jpg/png/webp) or directory
+  -n noise-level       denoise level (-1/0/1/2/3, default=0)
+  -s scale             upscale ratio (1/2/4/8/16/32, default=2)
+  -t tile-size         tile size (>=32/0=auto, default=0) can be 0,0,0 for multi-gpu
+  -m model-path        waifu2x model path (default=models-cunet)
+  -g gpu-id            gpu device to use (-1=cpu, default=auto) can be 0,1,2 for multi-gpu
+  -j load:proc:save    thread count for load/proc/save (default=1:2:2) can be 1:2,2,2:2 for multi-gpu
+  -x                   enable tta mode
+  -f format            output image format (jpg/png/webp, default=ext/png)
 ```
 
-## Configuration
+- `input-path` and `output-path` accept either file path or directory path
+- `noise-level` = noise level, large value means strong denoise effect, -1 = no effect
+- `scale` = scale level, 1 = no scaling, 2 = upscale 2x
+- `tile-size` = tile size, use smaller value to reduce GPU memory usage, default selects automatically
+- `load:proc:save` = thread count for the three stages (image decoding + waifu2x upscaling + image encoding), using larger values may increase GPU usage and consume more GPU memory. You can tune this configuration with "4:4:4" for many small-size images, and "2:2:2" for large-size images. The default setting usually works fine for most situations. If you find that your GPU is hungry, try increasing thread count to achieve faster processing.
+- `format` = the format of the image to be output, png is better supported, however webp generally yields smaller file sizes, both are losslessly encoded
 
-Edit these variables in `index.js`:
+If you encounter a crash or error, try upgrading your GPU driver:
 
-```javascript
-const START_INDEX = 1;      // Start processing from this image number
-const END_INDEX = null;     // End at this number (null = process all)
+- Intel: https://downloadcenter.intel.com/product/80939/Graphics-Drivers
+- AMD: https://www.amd.com/en/support
+- NVIDIA: https://www.nvidia.com/Download/index.aspx
 
-const WAIFU2X_SETTINGS = {
-  style: 'art',             // 'art' or 'photo'
-  noise: 2,                 // Noise reduction level (0-3)
-  scale: 2,                 // Upscale factor (2x)
-};
+## Build from Source
+
+1. Download and setup the Vulkan SDK from https://vulkan.lunarg.com/
+  - For Linux distributions, you can either get the essential build requirements from package manager
+```shell
+dnf install vulkan-headers vulkan-loader-devel
+```
+```shell
+apt-get install libvulkan-dev
+```
+```shell
+pacman -S vulkan-headers vulkan-icd-loader
 ```
 
-## Output
+2. Clone this project with all submodules
 
-- **upscaledImages/**: Contains upscaled versions of your images (2x scale with noise reduction)
-- **Print12x18Images/**: Contains final 12x18-inch TIFF files ready for printing
+```shell
+git clone https://github.com/nihui/waifu2x-ncnn-vulkan.git
+cd waifu2x-ncnn-vulkan
+git submodule update --init --recursive
+```
 
-## Technical Details
+3. Build with CMake
+  - You can pass -DUSE_STATIC_MOLTENVK=ON option to avoid linking the vulkan loader library on MacOS
 
-- **Print Dimensions**: 3600 x 5400 pixels at 300 DPI
-- **Upscaling**: 2x scale using waifu2x/Real-ESRGAN/Sharp fallback
-- **TIFF Settings**: 
-  - Quality: 100%
-  - Compression: LZW (lossless)
-  - Resolution: 300 DPI
-  - Color Space: RGB
+```shell
+mkdir build
+cd build
+cmake ../src
+cmake --build . -j 4
+```
 
-## Supported Image Formats
+## Speed Comparison with waifu2x-caffe-cui
 
-Input: `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`
-Output: `.tiff`
+### Environment
 
-## Error Handling
+- Windows 10 1809
+- AMD R7-1700
+- Nvidia GTX-1070
+- Nvidia driver 419.67
+- CUDA 10.1.105
+- cuDNN 10.1
 
-If the script fails during processing:
-1. Check the console output to see which image number failed
-2. Set `START_INDEX` to that number in `index.js`
-3. Run the script again to resume from that point
+```powershell
+Measure-Command { waifu2x-ncnn-vulkan.exe -i input.png -o output.png -n 2 -s 2 -t [block size] -m [model dir] }
+```
 
-## Notes
+```powershell
+Measure-Command { waifu2x-caffe-cui.exe -t 0 --gpu 0 -b 1 -c [block size] -p cudnn --model_dir [model dir] -s 2 -n 2 -m noise_scale -i input.png -o output.png }
+```
 
-- Images are fitted to 12x18-inch print size while maintaining aspect ratio
-- White padding is added if needed to fill the 12x18-inch canvas
-- High-quality Lanczos3 resampling is used for resizing
-- Processing time depends on image size and quantity
+### cunet
+
+||Image Size|Target Size|Block Size|Total Time(s)|GPU Memory(MB)|
+|---|---|---|---|---|---|
+|waifu2x-ncnn-vulkan|200x200|400x400|400/200/100|0.86/0.86/0.82|638/638/197|
+|waifu2x-caffe-cui|200x200|400x400|400/200/100|2.54/2.39/2.36|3017/936/843|
+|waifu2x-ncnn-vulkan|400x400|800x800|400/200/100|1.17/1.04/1.02|2430/638/197|
+|waifu2x-caffe-cui|400x400|800x800|400/200/100|2.91/2.43/2.7|3202/1389/1178|
+|waifu2x-ncnn-vulkan|1000x1000|2000x2000|400/200/100|2.35/2.26/2.46|2430/638/197|
+|waifu2x-caffe-cui|1000x1000|2000x2000|400/200/100|4.04/3.79/4.35|3258/1582/1175|
+|waifu2x-ncnn-vulkan|2000x2000|4000x4000|400/200/100|6.46/6.59/7.49|2430/686/213|
+|waifu2x-caffe-cui|2000x2000|4000x4000|400/200/100|7.01/7.54/10.11|3258/1499/1200|
+|waifu2x-ncnn-vulkan|4000x4000|8000x8000|400/200/100|22.78/23.78/27.61|2448/654/213|
+|waifu2x-caffe-cui|4000x4000|8000x8000|400/200/100|18.45/21.85/31.82|3325/1652/1236|
+
+### upconv_7_anime_style_art_rgb
+
+||Image Size|Target Size|Block Size|Total Time(s)|GPU Memory(MB)|
+|---|---|---|---|---|---|
+|waifu2x-ncnn-vulkan|200x200|400x400|400/200/100|0.74/0.75/0.72|482/482/142|
+|waifu2x-caffe-cui|200x200|400x400|400/200/100|2.04/1.99/1.99|995/546/459|
+|waifu2x-ncnn-vulkan|400x400|800x800|400/200/100|0.95/0.83/0.81|1762/482/142|
+|waifu2x-caffe-cui|400x400|800x800|400/200/100|2.08/2.12/2.11|995/546/459|
+|waifu2x-ncnn-vulkan|1000x1000|2000x2000|400/200/100|1.52/1.41/1.44|1778/482/142|
+|waifu2x-caffe-cui|1000x1000|2000x2000|400/200/100|2.72/2.60/2.68|1015/570/459|
+|waifu2x-ncnn-vulkan|2000x2000|4000x4000|400/200/100|3.45/3.42/3.63|1778/482/142|
+|waifu2x-caffe-cui|2000x2000|4000x4000|400/200/100|3.90/4.01/4.35|1015/521/462|
+|waifu2x-ncnn-vulkan|4000x4000|8000x8000|400/200/100|11.16/11.29/12.07|1796/498/158|
+|waifu2x-caffe-cui|4000x4000|8000x8000|400/200/100|9.24/9.81/11.16|995/546/436|
+
+## Sample Images
+
+### Original Image
+
+![origin](images/0.jpg)
+
+### Upscale 2x with ImageMagick
+
+```shell
+convert origin.jpg -resize 200% output.png
+```
+
+![browser](images/1.png)
+
+### Upscale 2x with ImageMagick Lanczo4 Filter
+
+```shell
+convert origin.jpg -filter Lanczos -resize 200% output.png
+```
+
+![browser](images/4.png)
+
+### Upscale 2x with waifu2x noise=2 scale=2
+
+```shell
+waifu2x-ncnn-vulkan.exe -i origin.jpg -o output.png -n 2 -s 2
+```
+
+![waifu2x](images/2.png)
+
+## Original waifu2x Project
+
+- https://github.com/nagadomi/waifu2x
+- https://github.com/lltcggie/waifu2x-caffe
+
+## Other Open-Source Code Used
+
+- https://github.com/Tencent/ncnn for fast neural network inference on ALL PLATFORMS
+- https://github.com/webmproject/libwebp for encoding and decoding Webp images on ALL PLATFORMS
+- https://github.com/nothings/stb for decoding and encoding image on Linux / MacOS
+- https://github.com/tronkko/dirent for listing files in directory on Windows
 # image-upscale
